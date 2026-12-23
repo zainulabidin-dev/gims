@@ -1,0 +1,48 @@
+const SERVER_URL = (import.meta.env.VITE_SERVER_URL || 'http://localhost:4001').replace(/\/$/, '');
+
+async function request(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(`${SERVER_URL}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new Error(`Cannot reach the GIMS server at ${SERVER_URL}. Is it running? (npm run dev:server)`);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+  return data;
+}
+
+const query = (params = {}) => {
+  const search = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null),
+  );
+  const text = search.toString();
+  return text ? `?${text}` : '';
+};
+
+export const api = {
+  dashboard: () => request('/api/dashboard'),
+  students: (params) => request(`/api/students${query(params)}`),
+  createStudent: (body) => request('/api/students', { method: 'POST', body }),
+  updateStudent: (id, body) => request(`/api/students/${id}`, { method: 'PUT', body }),
+  deleteStudent: (id) => request(`/api/students/${id}`, { method: 'DELETE' }),
+  teachers: (params) => request(`/api/teachers${query(params)}`),
+  createTeacher: (body) => request('/api/teachers', { method: 'POST', body }),
+  updateTeacher: (id, body) => request(`/api/teachers/${id}`, { method: 'PUT', body }),
+  deleteTeacher: (id) => request(`/api/teachers/${id}`, { method: 'DELETE' }),
+  courses: (params) => request(`/api/courses${query(params)}`),
+  createCourse: (body) => request('/api/courses', { method: 'POST', body }),
+  updateCourse: (id, body) => request(`/api/courses/${id}`, { method: 'PUT', body }),
+  deleteCourse: (id) => request(`/api/courses/${id}`, { method: 'DELETE' }),
+  attendance: (date) => request(`/api/attendance${query({ date })}`),
+  markAttendance: (body) => request('/api/attendance', { method: 'POST', body }),
+  attendanceOverview: () => request('/api/attendance/overview'),
+  invoices: (params) => request(`/api/invoices${query(params)}`),
+  createInvoice: (body) => request('/api/invoices', { method: 'POST', body }),
+  payInvoice: (id) => request(`/api/invoices/${id}/pay`, { method: 'PATCH' }),
+  deleteInvoice: (id) => request(`/api/invoices/${id}`, { method: 'DELETE' }),
+};
