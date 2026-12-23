@@ -6,7 +6,15 @@ GIMS is a MERN ERP dashboard built by [Zain Ul Abidin](https://zain-studio-omega
 
 > **Demo data:** the app ships with clearly-labelled sample records (fictional people, “Demo data” badge in the UI) so it runs demo-ready with zero setup. They are not real college data.
 
-<!-- Screenshots: add after production deploy (dashboard, students, attendance, fees, mobile view). -->
+## Screenshots
+
+![Desktop](docs/screenshots/desktop-main.png)
+
+![Feature view](docs/screenshots/desktop-feature.png)
+
+![Mobile](docs/screenshots/mobile-main.png)
+
+
 
 ## Features
 
