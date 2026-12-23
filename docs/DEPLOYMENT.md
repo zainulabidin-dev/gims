@@ -1,5 +1,23 @@
 # Deploying GIMS
 
+## Single-service Vercel (current production setup)
+
+The whole app deploys as one Vercel project from the repository root:
+
+- `vercel.json` installs root + client dependencies, builds the client
+  (`client/dist`), rewrites `/api/*` to the serverless function in
+  `api/index.js`, and falls back to `index.html` for client routes.
+- `api/index.js` exports the same Express app as the local server; the
+  client calls `/api` on the same origin in production builds.
+- Optional env var: `MONGODB_URI` for persistent data. Without it the
+  seeded in-memory demo store is used — demo data re-seeds on cold starts
+  and changes may reset between invocations. This is demo mode, clearly
+  labelled in the UI.
+
+Verify after deploy: open `/api/health` on the deployment URL and load the
+homepage; the main data view should populate from the API.
+
+
 ## Recommended: Vercel client + Render/Railway server
 
 ### 1. Server (Render or Railway)

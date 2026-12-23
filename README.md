@@ -112,7 +112,7 @@ npm run build   # production client build
 
 ## Deployment
 
-Client on Vercel + server on Render/Railway (or any Node host) is the recommended split; a single-service option is documented too. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Deployed as a single Vercel service: the React client build is served statically and the Express API runs as a serverless function (`api/index.js`) on the same origin, so the browser calls `/api` directly. Without `MONGODB_URI` it runs in seeded demo mode — demo data re-seeds on cold starts and changes may reset between invocations; set `MONGODB_URI` in Vercel project settings to persist. A split client/server deployment is also documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Author
 

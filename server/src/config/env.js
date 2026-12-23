@@ -8,3 +8,9 @@ export const config = {
     .filter(Boolean),
   mongoUri: process.env.MONGODB_URI || '',
 };
+
+// On Vercel the client is served from the same deployment; allow its
+// production and preview origins for API calls.
+for (const host of [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]) {
+  if (host) config.clientOrigins.push(`https://${host}`);
+}

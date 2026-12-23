@@ -1,4 +1,8 @@
-const SERVER_URL = (import.meta.env.VITE_SERVER_URL || 'http://localhost:4001').replace(/\/$/, '');
+// Same-origin /api in production (single-service Vercel deploy);
+// local dev talks to the Express server on port 4001.
+const SERVER_URL = (
+  import.meta.env.VITE_SERVER_URL || (import.meta.env.PROD ? '' : 'http://localhost:4001')
+).replace(/\/$/, '');
 
 async function request(path, options = {}) {
   let response;
@@ -9,7 +13,7 @@ async function request(path, options = {}) {
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new Error(`Cannot reach the GIMS server at ${SERVER_URL}. Is it running? (npm run dev:server)`);
+    throw new Error('Cannot reach the GIMS server. Please try again in a moment.');
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
