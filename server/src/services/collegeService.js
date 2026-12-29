@@ -3,6 +3,11 @@ import {
   badRequest, conflict, matchesQuery, notFound, optionalString,
   requireDate, requireEmail, requireEnum, requireNumber, requireString, todayISO,
 } from '../utils/validation.js';
+import { toCsv } from '../utils/csv.js';
+import { paginate } from '../utils/pagination.js';
+
+/** Every exported row carries this so a downloaded file stays labelled. */
+export const DEMO_DATA_NOTICE = 'Demo/sample data - not real college records';
 
 export const STUDENT_STATUSES = ['active', 'inactive', 'graduated'];
 export const TEACHER_STATUSES = ['active', 'on-leave', 'inactive'];
@@ -55,11 +60,24 @@ export class CollegeService {
     return out;
   }
 
-  listStudents(opts = {}) {
-    return this.#list('students', {
-      ...opts, filterField: 'status', filterValue: opts.status,
+  async listStudents(opts = {}) {
+    const items = await this.#list('students', {
+      q: opts.q, filterField: 'status', filterValue: opts.status,
       searchFields: ['name', 'email', 'program', 'classGroup'],
     });
+    return paginate(items, opts);
+  }
+
+  /** CSV of all students matching the q/status filters (never paginated). */
+  async exportStudentsCsv(opts = {}) {
+    const students = await this.listStudents({ q: opts.q, status: opts.status });
+    return toCsv(
+      ['id', 'name', 'email', 'phone', 'program', 'class_group', 'year', 'status', 'enrolled_at', 'data_notice'],
+      students.map((s) => [
+        s.id, s.name, s.email, s.phone, s.program, s.classGroup,
+        s.year, s.status, s.enrolledAt, DEMO_DATA_NOTICE,
+      ]),
+    );
   }
 
   async createStudent(input = {}) {
@@ -95,11 +113,12 @@ export class CollegeService {
     return out;
   }
 
-  listTeachers(opts = {}) {
-    return this.#list('teachers', {
-      ...opts, filterField: 'status', filterValue: opts.status,
+  async listTeachers(opts = {}) {
+    const items = await this.#list('teachers', {
+      q: opts.q, filterField: 'status', filterValue: opts.status,
       searchFields: ['name', 'email', 'subject', 'department'],
     });
+    return paginate(items, opts);
   }
 
   async createTeacher(input = {}) {
@@ -150,10 +169,10 @@ export class CollegeService {
 
   async listCourses(opts = {}) {
     const courses = await this.#list('courses', {
-      ...opts, filterField: 'classGroup', filterValue: opts.classGroup,
+      q: opts.q, filterField: 'classGroup', filterValue: opts.classGroup,
       searchFields: ['code', 'title', 'classGroup', 'room'], sortBy: 'code',
     });
-    return this.#withCourseMeta(courses);
+    return paginate(await this.#withCourseMeta(courses), opts);
   }
 
   async createCourse(input = {}) {
@@ -241,7 +260,20 @@ export class CollegeService {
     invoices = withMeta.filter((i) => matchesQuery(i, opts.q || '', ['title', 'studentName', 'classGroup']));
     if (opts.status === 'overdue') invoices = invoices.filter((i) => i.overdue);
     else if (opts.status) invoices = invoices.filter((i) => i.status === opts.status);
-    return invoices.sort((a, b) => String(b.issuedAt).localeCompare(String(a.issuedAt)));
+    invoices.sort((a, b) => String(b.issuedAt).localeCompare(String(a.issuedAt)));
+    return paginate(invoices, opts);
+  }
+
+  /** CSV of all fee invoices matching the q/status filters (never paginated). */
+  async exportInvoicesCsv(opts = {}) {
+    const invoices = await this.listInvoices({ q: opts.q, status: opts.status });
+    return toCsv(
+      ['id', 'title', 'student_name', 'class_group', 'amount_pkr', 'status', 'overdue', 'due_date', 'issued_at', 'paid_at', 'data_notice'],
+      invoices.map((i) => [
+        i.id, i.title, i.studentName, i.classGroup, i.amount, i.status,
+        i.overdue ? 'yes' : 'no', i.dueDate, i.issuedAt, i.paidAt, DEMO_DATA_NOTICE,
+      ]),
+    );
   }
 
   async createInvoice(input = {}) {
