@@ -2,7 +2,7 @@
 
 **One system for the whole college.**
 
-GIMS is a MERN ERP dashboard built by [Zain Ul Abidin](https://zain-studio-omega.vercel.app) with React, Node.js, Express and MongoDB. Students, teachers, courses and classes, daily attendance and fee invoices live in one sandstone/navy/coral workspace — with search, filters, charts and full create/edit/delete flows.
+GIMS is a MERN ERP dashboard built by [Zain Ul Abidin](https://zain-studio-omega.vercel.app) with React, Node.js, Express and MongoDB. Students, teachers, courses and classes, daily attendance and fee invoices live in one ivory/plum/brass workspace — with search, filters, charts and full create/edit/delete flows.
 
 > **Demo data:** the app ships with clearly-labelled sample records (fictional people, “Demo data” badge in the UI) so it runs demo-ready with zero setup. They are not real college data, so do not put real student or payment records in it.
 
@@ -35,7 +35,7 @@ These are public demo credentials: override them via the `DEMO_*` environment va
 - **Pagination** — Students and Fees lists page 8 at a time in the UI; every list API accepts opt-in `?page=&pageSize=` (max 100) and then returns `{ data, pagination }` instead of the plain array
 - **Charts without a library** — hand-built CSS/SVG bars and donut
 - **Validation everywhere** — client form checks mirrored by server-side validation with readable errors (duplicate emails, unknown teacher, already-paid invoice, …)
-- **Premium responsive UI** — sandstone/navy/coral architectural design, accessible labels, skip-to-content link, visible keyboard focus, reduced-motion support, loading/empty/error states, mobile slide-in menu
+- **Premium responsive UI** — "Ivory Atelier" ivory/plum/brass arched design: CSS 3D pointer tilt on login/stat/course cards, arch parallax on the login screen, brass-shine micro-interactions, accessible labels, skip-to-content link, visible keyboard focus, reduced-motion support (tilt/parallax fully disabled), loading/empty/error states, mobile slide-in menu
 - **SEO/social meta** — description, Open Graph/Twitter cards with dashboard preview image, theme colour, favicon and JSON-LD (no canonical/og:url until a production host is fixed)
 - **Runs anywhere** — in-memory store with demo seed for zero-setup demos; set `MONGODB_URI` to persist everything in MongoDB through the same repository interface
 
@@ -57,7 +57,7 @@ gims/
 │       ├── views/           # Dashboard, Students, Teachers, Courses, Attendance, Fees
 │       ├── hooks/           # useResource — loading/error/reload for API data
 │       ├── lib/             # api client, formatting helpers
-│       └── styles/          # sandstone/navy/coral design system
+│       └── styles/          # ivory/plum/brass design system
 ├── server/                  # Node + Express backend
 │   ├── src/
 │   │   ├── config/          # environment config

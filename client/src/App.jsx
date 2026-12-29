@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar.jsx';
 import LoginView from './components/LoginView.jsx';
 import { Loading } from './components/States.jsx';
 import { api } from './lib/api.js';
+import { useTilt } from './hooks/useTilt.js';
 import DashboardView from './views/DashboardView.jsx';
 import StudentsView from './views/StudentsView.jsx';
 import TeachersView from './views/TeachersView.jsx';
@@ -25,6 +26,7 @@ export default function App() {
   // undefined = still checking the session cookie, null = signed out.
   const [user, setUser] = useState(undefined);
   const [title, subtitle] = TITLES[view];
+  useTilt();
 
   useEffect(() => {
     let cancelled = false;

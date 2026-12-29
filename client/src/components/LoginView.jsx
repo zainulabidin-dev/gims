@@ -32,7 +32,7 @@ export default function LoginView({ onLogin }) {
 
   return (
     <div className="login-shell">
-      <main className="login-card" aria-labelledby="login-title">
+      <main className="login-card" data-tilt="4" aria-labelledby="login-title">
         <div className="brand login-brand">
           <span className="brand__arch" aria-hidden="true">G</span>
           <div>

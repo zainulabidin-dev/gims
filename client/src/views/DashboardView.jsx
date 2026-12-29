@@ -94,7 +94,7 @@ export default function DashboardView({ onNavigate, user }) {
         </header>
         <div className="course-strip">
           {data.courses.map((course) => (
-            <article className="course-card" key={course.id}>
+            <article className="course-card" data-tilt="6" key={course.id}>
               <p className="course-card__code">{course.code} · {course.classGroup}</p>
               <h3>{course.title}</h3>
               <p>{course.teacherName}</p>

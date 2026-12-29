@@ -55,7 +55,7 @@ export default function CoursesView({ user }) {
             : (
               <div className="course-grid">
                 {data.map((course) => (
-                  <article className="course-card course-card--large" key={course.id}>
+                  <article className="course-card course-card--large" data-tilt="6" key={course.id}>
                     <p className="course-card__code">{course.code} · {course.classGroup} · {course.credits} credits</p>
                     <h3>{course.title}</h3>
                     <p>{course.teacherName}</p>
