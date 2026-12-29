@@ -7,11 +7,11 @@ const NAV = [
   { id: 'fees', label: 'Fees', icon: '₨' },
 ];
 
-export default function Sidebar({ view, onNavigate, open, onClose }) {
+export default function Sidebar({ view, onNavigate, open, onClose, user, onLogout }) {
   return (
     <>
       {open && <button type="button" className="scrim" aria-label="Close menu" onClick={onClose} />}
-      <aside className={`sidebar${open ? ' sidebar--open' : ''}`}>
+      <aside id="app-sidebar" className={`sidebar${open ? ' sidebar--open' : ''}`}>
         <div className="brand">
           <span className="brand__arch" aria-hidden="true">G</span>
           <div>
@@ -36,6 +36,15 @@ export default function Sidebar({ view, onNavigate, open, onClose }) {
           </ul>
         </nav>
         <div className="sidebar__foot">
+          {user && (
+            <div className="sidebar__user">
+              <strong>{user.name}</strong>
+              <span>{user.email} · {user.role}{user.demo ? ' · demo account' : ''}</span>
+              <button type="button" className="btn btn--ghost btn--small sidebar__logout" onClick={onLogout}>
+                Log out
+              </button>
+            </div>
+          )}
           <span className="demo-badge">Demo data</span>
           <p>Sample records for demonstration — not a real college.</p>
           <p className="sidebar__author">

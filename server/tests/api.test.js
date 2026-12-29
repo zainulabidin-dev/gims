@@ -6,18 +6,26 @@ import { createApp } from '../src/app.js';
 
 let server;
 let base;
+let cookie;
 
 before(async () => {
   const app = createApp(new CollegeService(new MemoryStore()), { mode: 'memory' });
   await new Promise((resolve) => { server = app.listen(0, resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
+  // Data APIs require sign-in; these flows run as the demo admin.
+  const login = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ email: 'admin@gims.demo', password: 'demo-admin-123' }),
+  });
+  cookie = (login.headers.get('set-cookie') || '').split(';')[0];
 });
 
 after(() => server.close());
 
 const call = async (path, options = {}) => {
   const res = await fetch(`${base}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
     ...options,
     body: options.body ? JSON.stringify(options.body) : undefined,
   });

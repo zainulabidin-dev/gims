@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { formatDate, formatMoney, todayISO } from '../lib/format.js';
 import { useResource } from '../hooks/useResource.js';
 import EntityForm from '../components/EntityForm.jsx';
 import SearchBar from '../components/SearchBar.jsx';
+import Pagination from '../components/Pagination.jsx';
 import StatCard from '../components/StatCard.jsx';
 import { FeeDonut } from '../components/Charts.jsx';
 import { EmptyState, ErrorState, Loading, StatusPill } from '../components/States.jsx';
 
-export default function FeesView() {
+const PAGE_SIZE = 8;
+
+export default function FeesView({ user }) {
+  const isAdmin = user?.role === 'admin';
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState('');
-  const invoices = useResource(() => api.invoices({ q, status }), [q, status]);
+  const invoices = useResource(
+    () => api.invoices({ q, status, page, pageSize: PAGE_SIZE }), [q, status, page],
+  );
   const all = useResource(() => api.invoices());
   const students = useResource(() => api.students({ status: 'active' }));
 
@@ -49,6 +56,15 @@ export default function FeesView() {
   }
 
   const { data, error, loading } = invoices;
+  const rows = data?.data ?? [];
+  const pagination = data?.pagination;
+
+  // If the last row of a page was deleted, step back to a page that exists.
+  useEffect(() => {
+    if (pagination && pagination.total > 0 && page > pagination.totalPages) {
+      setPage(pagination.totalPages);
+    }
+  }, [pagination, page]);
   return (
     <div className="view">
       <section className="panel fee-overview">
@@ -62,8 +78,8 @@ export default function FeesView() {
 
       <div className="view__head">
         <SearchBar
-          value={q} onChange={setQ} placeholder="Search student, title or class…"
-          filter={status} onFilter={setStatus} filterLabel="Filter by status"
+          value={q} onChange={(value) => { setQ(value); setPage(1); }} placeholder="Search student, title or class…"
+          filter={status} onFilter={(value) => { setStatus(value); setPage(1); }} filterLabel="Filter by status"
           options={[
             { value: '', label: 'All invoices' },
             { value: 'paid', label: 'Paid' },
@@ -71,12 +87,22 @@ export default function FeesView() {
             { value: 'overdue', label: 'Overdue' },
           ]}
         />
-        <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>+ New invoice</button>
+        {isAdmin && (
+        <div className="view__actions">
+          <a
+            className="btn btn--ghost" href={api.exportInvoicesCsvUrl({ q, status })}
+            download aria-label="Export matching fee invoices as CSV (demo data)"
+          >
+            Export CSV
+          </a>
+          <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>+ New invoice</button>
+        </div>
+        )}
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
       {loading && !data ? <Loading label="Loading invoices…" />
         : error ? <ErrorState message={error} onRetry={invoices.reload} />
-          : !data?.length ? <EmptyState title="No invoices found" hint="Try a different filter, or create a new invoice." />
+          : !rows.length ? <EmptyState title="No invoices found" hint="Try a different filter, or create a new invoice." />
             : (
               <div className="table-wrap">
                 <table>
@@ -84,7 +110,7 @@ export default function FeesView() {
                     <tr><th scope="col">Invoice</th><th scope="col">Student</th><th scope="col">Amount</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr>
                   </thead>
                   <tbody>
-                    {data.map((invoice) => (
+                    {rows.map((invoice) => (
                       <tr key={invoice.id}>
                         <td><strong>{invoice.title}</strong><span className="cell-sub">Issued {formatDate(invoice.issuedAt)}</span></td>
                         <td>{invoice.studentName}<span className="cell-sub">{invoice.classGroup}</span></td>
@@ -92,10 +118,10 @@ export default function FeesView() {
                         <td>{formatDate(invoice.dueDate)}</td>
                         <td><StatusPill status={invoice.status} overdue={invoice.overdue} /></td>
                         <td className="row-actions">
-                          {invoice.status === 'unpaid' && (
+                          {isAdmin && invoice.status === 'unpaid' && (
                             <button type="button" className="btn btn--primary btn--small" onClick={() => pay(invoice)}>Mark paid</button>
                           )}
-                          <button type="button" className="btn btn--danger btn--small" onClick={() => remove(invoice)}>Delete</button>
+                          {isAdmin && <button type="button" className="btn btn--danger btn--small" onClick={() => remove(invoice)}>Delete</button>}
                         </td>
                       </tr>
                     ))}
@@ -103,7 +129,8 @@ export default function FeesView() {
                 </table>
               </div>
             )}
-      {creating && (
+      <Pagination pagination={pagination} onPage={setPage} label="Fee invoices" />
+      {isAdmin && creating && (
         <EntityForm
           title="New invoice" fields={fields} submitLabel="Create invoice"
           onSubmit={async (values) => { await api.createInvoice(values); refresh('Invoice created.'); }}

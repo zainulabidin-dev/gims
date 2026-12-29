@@ -12,7 +12,8 @@ const MARKS = [
   { value: 'late', label: 'Late' },
 ];
 
-export default function AttendanceView() {
+export default function AttendanceView({ user }) {
+  const canMark = user?.role === 'admin' || user?.role === 'teacher';
   const [date, setDate] = useState(todayISO());
   const [marks, setMarks] = useState({});
   const [notice, setNotice] = useState('');
@@ -59,9 +60,13 @@ export default function AttendanceView() {
           <span>Attendance date</span>
           <input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <button type="button" className="btn btn--primary" onClick={save} disabled={saving || !day.data?.rows.length}>
-          {saving ? 'Saving…' : 'Save attendance'}
-        </button>
+        {canMark ? (
+          <button type="button" className="btn btn--primary" onClick={save} disabled={saving || !day.data?.rows.length}>
+            {saving ? 'Saving…' : 'Save attendance'}
+          </button>
+        ) : (
+          <span className="muted">Read-only for students — teachers mark attendance.</span>
+        )}
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
 
@@ -100,6 +105,7 @@ export default function AttendanceView() {
                                 key={mark.value} type="button"
                                 className={`segmented__btn segmented__btn--${mark.value}${marks[row.studentId] === mark.value ? ' is-active' : ''}`}
                                 aria-pressed={marks[row.studentId] === mark.value}
+                                disabled={!canMark}
                                 onClick={() => setMarks((prev) => ({ ...prev, [row.studentId]: mark.value }))}
                               >
                                 {mark.label}

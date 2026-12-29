@@ -22,7 +22,8 @@ const FIELDS = [
   },
 ];
 
-export default function TeachersView() {
+export default function TeachersView({ user }) {
+  const isAdmin = user?.role === 'admin';
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [editing, setEditing] = useState(null);
@@ -58,7 +59,7 @@ export default function TeachersView() {
             { value: 'inactive', label: 'Inactive' },
           ]}
         />
-        <button type="button" className="btn btn--primary" onClick={() => setEditing({})}>+ Add teacher</button>
+        {isAdmin && <button type="button" className="btn btn--primary" onClick={() => setEditing({})}>+ Add teacher</button>}
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
       {loading && !data ? <Loading label="Loading teachers…" />
@@ -84,8 +85,10 @@ export default function TeachersView() {
                         <td>{teacher.phone || '—'}</td>
                         <td><StatusPill status={teacher.status} /></td>
                         <td className="row-actions">
+                          {isAdmin && (<>
                           <button type="button" className="btn btn--ghost btn--small" onClick={() => setEditing(teacher)}>Edit</button>
                           <button type="button" className="btn btn--danger btn--small" onClick={() => remove(teacher)}>Delete</button>
+                          </>)}
                         </td>
                       </tr>
                     ))}
@@ -93,7 +96,7 @@ export default function TeachersView() {
                 </table>
               </div>
             )}
-      {editing && (
+      {isAdmin && editing && (
         <EntityForm
           title={editing.id ? 'Edit teacher' : 'Add teacher'}
           fields={FIELDS} initial={editing} onSubmit={save} onClose={() => setEditing(null)}

@@ -5,7 +5,8 @@ import EntityForm from '../components/EntityForm.jsx';
 import SearchBar from '../components/SearchBar.jsx';
 import { EmptyState, ErrorState, Loading } from '../components/States.jsx';
 
-export default function CoursesView() {
+export default function CoursesView({ user }) {
+  const isAdmin = user?.role === 'admin';
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
@@ -45,7 +46,7 @@ export default function CoursesView() {
     <div className="view">
       <div className="view__head">
         <SearchBar value={q} onChange={setQ} placeholder="Search code, title, class or room…" />
-        <button type="button" className="btn btn--primary" onClick={() => setEditing({})}>+ Add course</button>
+        {isAdmin && <button type="button" className="btn btn--primary" onClick={() => setEditing({})}>+ Add course</button>}
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
       {loading && !data ? <Loading label="Loading courses…" />
@@ -66,15 +67,17 @@ export default function CoursesView() {
                       <span style={{ width: `${Math.min(100, (course.enrolled / course.capacity) * 100)}%` }} />
                     </div>
                     <p className="muted">{course.enrolled}/{course.capacity} enrolled</p>
+                    {isAdmin && (
                     <div className="row-actions">
                       <button type="button" className="btn btn--ghost btn--small" onClick={() => setEditing(course)}>Edit</button>
                       <button type="button" className="btn btn--danger btn--small" onClick={() => remove(course)}>Delete</button>
                     </div>
+                    )}
                   </article>
                 ))}
               </div>
             )}
-      {editing && (
+      {isAdmin && editing && (
         <EntityForm
           title={editing.id ? 'Edit course' : 'Add course'}
           fields={fields} initial={editing} onSubmit={save} onClose={() => setEditing(null)}

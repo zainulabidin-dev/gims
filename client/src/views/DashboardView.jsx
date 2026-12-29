@@ -5,7 +5,7 @@ import StatCard from '../components/StatCard.jsx';
 import { AttendanceBars, FeeDonut, ProgramBars } from '../components/Charts.jsx';
 import { EmptyState, ErrorState, Loading, StatusPill } from '../components/States.jsx';
 
-export default function DashboardView({ onNavigate }) {
+export default function DashboardView({ onNavigate, user }) {
   const { data, error, loading, reload } = useResource(() => api.dashboard());
   if (loading && !data) return <Loading label="Loading dashboard…" />;
   if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -35,7 +35,7 @@ export default function DashboardView({ onNavigate }) {
           <header className="panel__head">
             <h2>Attendance — last {data.attendanceOverview.length} days</h2>
             <button type="button" className="btn btn--ghost btn--small" onClick={() => onNavigate('attendance')}>
-              Mark attendance
+              {user?.role === 'student' ? 'View attendance' : 'Mark attendance'}
             </button>
           </header>
           <AttendanceBars overview={data.attendanceOverview} />

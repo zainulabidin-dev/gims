@@ -8,6 +8,9 @@ async function request(path, options = {}) {
   let response;
   try {
     response = await fetch(`${SERVER_URL}${path}`, {
+      // Session lives in an httpOnly cookie; credentials:'include' sends it
+      // on cross-origin dev calls too (same-origin in production).
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       ...options,
       body: options.body ? JSON.stringify(options.body) : undefined,
@@ -16,7 +19,16 @@ async function request(path, options = {}) {
     throw new Error('Cannot reach the GIMS server. Please try again in a moment.');
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+  if (!response.ok) {
+    // Session expired mid-use: tell the app shell to show the login gate
+    // again (the login/me calls themselves are exempt — they handle 401).
+    if (response.status === 401 && !path.startsWith('/api/auth/')) {
+      window.dispatchEvent(new CustomEvent('gims:unauthorized'));
+    }
+    const error = new Error(data.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -29,6 +41,9 @@ const query = (params = {}) => {
 };
 
 export const api = {
+  login: (body) => request('/api/auth/login', { method: 'POST', body }),
+  logout: () => request('/api/auth/logout', { method: 'POST' }),
+  me: () => request('/api/auth/me'),
   dashboard: () => request('/api/dashboard'),
   students: (params) => request(`/api/students${query(params)}`),
   createStudent: (body) => request('/api/students', { method: 'POST', body }),
@@ -49,4 +64,8 @@ export const api = {
   createInvoice: (body) => request('/api/invoices', { method: 'POST', body }),
   payInvoice: (id) => request(`/api/invoices/${id}/pay`, { method: 'PATCH' }),
   deleteInvoice: (id) => request(`/api/invoices/${id}`, { method: 'DELETE' }),
+  // Download URLs (server sends Content-Disposition: attachment).
+  // Filters mirror the current search/status; export is never paginated.
+  exportStudentsCsvUrl: (params) => `${SERVER_URL}/api/students/export.csv${query(params)}`,
+  exportInvoicesCsvUrl: (params) => `${SERVER_URL}/api/invoices/export.csv${query(params)}`,
 };

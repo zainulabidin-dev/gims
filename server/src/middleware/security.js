@@ -10,6 +10,25 @@ export function securityHeaders(req, res, next) {
   next();
 }
 
+// Stricter guard for the credential endpoint: 10 attempts per 15 minutes
+// per IP, so passwords cannot be guessed at speed.
+export function authRateLimit() {
+  const hits = new Map();
+  const windowMs = 15 * 60 * 1000;
+  const max = 10;
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = req.ip || req.socket?.remoteAddress || "unknown";
+    const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
+    if (recent.length >= max) {
+      return res.status(429).json({ error: "Too many sign-in attempts. Please wait 15 minutes and try again." });
+    }
+    recent.push(now);
+    hits.set(key, recent);
+    next();
+  };
+}
+
 export function writeRateLimit({ windowMs = 10 * 60 * 1000, max = 300 } = {}) {
   const hits = new Map();
   return (req, res, next) => {

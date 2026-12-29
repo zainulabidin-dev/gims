@@ -1,5 +1,5 @@
 {
-  "description": "GIMS \u2014 College Management System (MERN ERP dashboard)",
+  "description": "GIMS — College Management System (MERN ERP dashboard)",
   "name": "gims",
   "private": true,
   "scripts": {
@@ -10,15 +10,17 @@
     "install:all": "npm --prefix server install && npm --prefix client install",
     "test": "npm --prefix server test"
   },
-  "version": "1.0.0",
+  "version": "1.2.0",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.9.5"
   }
 }

@@ -34,6 +34,6 @@ Sandstone/navy/coral architectural system: stone-grid background, navy sidebar, 
 ## Demo data and known limits
 
 - Seed records in `src/store/seed.js` are fictional and labelled “(Demo)” / “Demo data” in the UI; dates are generated relative to today so attendance and overdue states always demonstrate correctly.
-- No authentication yet — the demo is intentionally account-free; production would add admin/teacher/student roles with JWT or sessions and per-role permissions.
+- Authentication (v1.2.0): bcryptjs-hashed labelled demo accounts (admin/teacher/student, env-overridable, no public registration) with a signed JWT in an httpOnly cookie; every data API requires sign-in and enforces per-role permissions (admin full CRUD + CSV, teacher read + attendance, student read-only). Accounts are in-memory only and re-seed on restart; the demo student is not linked to a student record, so student reads are labelled demo data — production must persist users and scope student reads, and set `JWT_SECRET`.
 - In-memory mode loses changes on restart; set `MONGODB_URI` for persistence.
 - Fees are invoice tracking only — no payment gateway; “Mark paid” records an offline payment.
