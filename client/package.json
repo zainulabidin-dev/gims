@@ -1,7 +1,11 @@
 {
   "dependencies": {
+    "@fontsource/source-sans-3": "^6.0.1",
+    "@fontsource/source-serif-4": "^6.0.2",
+    "lucide-react": "^1.97.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.8"
   },
   "description": "GIMS College Management System client — React + Vite",
   "devDependencies": {

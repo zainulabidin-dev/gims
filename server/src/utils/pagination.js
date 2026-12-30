@@ -7,9 +7,7 @@ function parsePositiveInt(value, field, max) {
   const number = Number(value);
   if (!Number.isInteger(number) || number < 1 || (max && number > max)) {
     throw badRequest(
-      max
-        ? `${field} must be a whole number between 1 and ${max}.`
-        : `${field} must be a positive whole number.`,
+      max ? `${field} must be a whole number between 1 and ${max}.` : `${field} must be a positive whole number.`,
     );
   }
   return number;
@@ -28,9 +26,7 @@ export function paginate(items, opts = {}) {
   if (!hasPage && !hasSize) return items;
 
   const page = hasPage ? parsePositiveInt(opts.page, 'page') : 1;
-  const pageSize = hasSize
-    ? parsePositiveInt(rawSize, 'pageSize', MAX_PAGE_SIZE)
-    : DEFAULT_PAGE_SIZE;
+  const pageSize = hasSize ? parsePositiveInt(rawSize, 'pageSize', MAX_PAGE_SIZE) : DEFAULT_PAGE_SIZE;
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const start = (page - 1) * pageSize;

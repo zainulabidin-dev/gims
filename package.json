@@ -1,16 +1,24 @@
 {
-  "description": "GIMS — College Management System (MERN ERP dashboard)",
+  "description": "GIMS \u2014 College Management System (MERN ERP dashboard)",
   "name": "gims",
   "private": true,
   "scripts": {
     "build": "npm --prefix client run build",
-    "check": "npm --prefix server run check",
+    "check": "node --check api/index.js && npm --prefix server run check",
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run dev",
-    "install:all": "npm --prefix server install && npm --prefix client install",
-    "test": "npm --prefix server test"
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "test": "npm --prefix server test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "preview": "npm --prefix client run preview",
+    "start": "npm --prefix server start",
+    "test:e2e": "playwright test",
+    "verify": "npm run lint && npm run format:check && npm test && npm run build"
   },
-  "version": "1.2.0",
+  "version": "2.0.0",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -22,5 +30,13 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.9.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
   }
 }

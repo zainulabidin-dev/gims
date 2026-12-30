@@ -1,55 +1,42 @@
 # Deploying GIMS
 
-## Single-service Vercel (current production setup)
+## Current setup: single-service Vercel
 
-The whole app deploys as one Vercel project from the repository root:
+- `vercel.json` installs root + client dependencies, builds the client to
+  `client/dist`, rewrites `/api/*` to `api/index.js` (the same Express app
+  as local), and falls back to `index.html` for client routes.
+- Production URL: https://gims-bice.vercel.app
 
-- `vercel.json` installs root + client dependencies, builds the client
-  (`client/dist`), rewrites `/api/*` to the serverless function in
-  `api/index.js`, and falls back to `index.html` for client routes.
-- `api/index.js` exports the same Express app as the local server; the
-  client calls `/api` on the same origin in production builds.
-- Optional env var: `MONGODB_URI` for persistent data. Without it the
-  seeded in-memory demo store is used — demo data re-seeds on cold starts
-  and changes may reset between invocations. This is demo mode, clearly
-  labelled in the UI.
+## Production persistence (required for real data)
 
-Verify after deploy: open `/api/health` on the deployment URL and load the
-homepage; the main data view should populate from the API.
+The hosted demo runs on the in-memory store until these environment
+variables are set in the Vercel project (Production), followed by a
+redeploy. Values are entered by the account owner in Vercel only — never in
+chat, code or GitHub:
 
+1. Create a free MongoDB Atlas cluster + database user, allow network
+   access, and copy the connection string.
+2. Set `MONGODB_URI` to that connection string.
+3. Set `JWT_SECRET` to a long random value
+   (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+4. Set `ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD` (+ optional `ADMIN_NAME`)
+   for the first real admin, and `SEED_DEMO_DATA=false`,
+   `SEED_DEMO_ACCOUNTS=false` so no demo records/accounts are seeded.
+5. Redeploy, then verify `GET /api/health` reports `store: "mongodb"`,
+   `persistence: "mongodb"`, `demo: false`. Sign in as the first admin,
+   change the password in Settings, then remove `ADMIN_INITIAL_PASSWORD`.
 
-## Recommended: Vercel client + Render/Railway server
+Until then the deployment is a labelled demo: records reset on cold start
+and demo accounts are public. Do not enter real student/payment data.
 
-### 1. Server (Render or Railway)
+## Local
 
-- Root directory: `server`
-- Build command: `npm install`
-- Start command: `npm start`
-- Environment variables:
-  - `CLIENT_ORIGIN` = your Vercel client URL (e.g. `https://gims.vercel.app`)
-  - `MONGODB_URI` = MongoDB Atlas connection string (recommended so records persist; omit for in-memory demo)
-  - `PORT` is provided by the host automatically.
+```bash
+npm install && npm install --prefix server && npm install --prefix client
+npm run dev:server   # API on :4001
+npm run dev:client   # Vite client
+npm run verify       # lint + format + tests + build
+npm run test:e2e     # Playwright main flows
+```
 
-Verify after deploy: open `https://<server-host>/api/health` — it should return `{"ok":true,...}`.
-
-### 2. Client (Vercel)
-
-- Root directory: `client`
-- Framework preset: Vite
-- Build command: `npm run build`, output directory: `dist`
-- Environment variable:
-  - `VITE_SERVER_URL` = your deployed server URL (e.g. `https://gims-server.onrender.com`)
-
-Redeploy the client after setting `VITE_SERVER_URL` (Vite bakes env vars at build time).
-
-### 3. Smoke test
-
-1. Open the client URL; the dashboard should load demo stats with the “Demo data” badge.
-2. Add a student, search for them, edit their class, then delete them.
-3. Mark today's attendance and save; confirm the overview bar updates.
-4. Create an invoice, filter by Unpaid, mark it paid; confirm the fee donut moves.
-5. Refresh; confirm data persists (persistent only with `MONGODB_URI` set).
-
-## Single-service option
-
-Serve the built client from the Express server: run `npm run build` in `client/`, copy `client/dist` into a `public/` folder the server serves statically, and set `CLIENT_ORIGIN` to the same origin. This keeps one deployment but couples client releases to server restarts; the split deployment above is preferred for the portfolio demo.
+See `server/.env.example` for every variable.

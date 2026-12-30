@@ -1,105 +1,135 @@
-import { useEffect, useState } from 'react';
-import Sidebar from './components/Sidebar.jsx';
-import LoginView from './components/LoginView.jsx';
-import { Loading } from './components/States.jsx';
-import { api } from './lib/api.js';
-import { useTilt } from './hooks/useTilt.js';
-import DashboardView from './views/DashboardView.jsx';
-import StudentsView from './views/StudentsView.jsx';
-import TeachersView from './views/TeachersView.jsx';
-import CoursesView from './views/CoursesView.jsx';
-import AttendanceView from './views/AttendanceView.jsx';
-import FeesView from './views/FeesView.jsx';
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './app/AuthContext.jsx';
+import { FeedbackProvider } from './app/FeedbackContext.jsx';
+import Layout from './components/Layout.jsx';
+import { Skeleton } from './components/ui.jsx';
 
-const TITLES = {
-  dashboard: ['Dashboard', 'The whole college at a glance.'],
-  students: ['Students', 'Enrolment, programs and classes.'],
-  teachers: ['Teachers', 'Faculty, subjects and departments.'],
-  courses: ['Courses & Classes', 'Timetables, rooms and capacity.'],
-  attendance: ['Attendance', 'Mark today, review the week.'],
-  fees: ['Fees', 'Invoices, collection and overdue dues.'],
-};
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
+const loadPeople = () => import('./pages/PeoplePages.jsx');
+const loadAcademics = () => import('./pages/AcademicsPages.jsx');
+const loadFees = () => import('./pages/FeesPages.jsx');
+const AttendancePage = lazy(() => import('./pages/AttendancePage.jsx'));
+const TimetablePage = lazy(() => import('./pages/TimetablePage.jsx'));
+const ResultsPage = lazy(() => import('./pages/ResultsPage.jsx'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage.jsx'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
 
-export default function App() {
-  const [view, setView] = useState('dashboard');
-  const [menuOpen, setMenuOpen] = useState(false);
-  // undefined = still checking the session cookie, null = signed out.
-  const [user, setUser] = useState(undefined);
-  const [title, subtitle] = TITLES[view];
-  useTilt();
+// Named exports from grouped page modules, resolved through lazy wrappers.
+const StudentsPage = lazy(() => loadPeople().then((m) => ({ default: m.StudentsPage })));
+const StudentDetailPage = lazy(() => loadPeople().then((m) => ({ default: m.StudentDetailPage })));
+const TeachersPage = lazy(() => loadPeople().then((m) => ({ default: m.TeachersPage })));
+const TeacherDetailPage = lazy(() => loadPeople().then((m) => ({ default: m.TeacherDetailPage })));
+const CoursesPage = lazy(() => loadAcademics().then((m) => ({ default: m.CoursesPage })));
+const CourseDetailPage = lazy(() => loadAcademics().then((m) => ({ default: m.CourseDetailPage })));
+const ClassesPage = lazy(() => loadAcademics().then((m) => ({ default: m.ClassesPage })));
+const FeesPage = lazy(() => loadFees().then((m) => ({ default: m.FeesPage })));
+const FeeDetailPage = lazy(() => loadFees().then((m) => ({ default: m.FeeDetailPage })));
 
-  useEffect(() => {
-    let cancelled = false;
-    api.me()
-      .then(({ user: me }) => { if (!cancelled) setUser(me); })
-      .catch(() => { if (!cancelled) setUser(null); });
-    const onUnauthorized = () => setUser(null);
-    window.addEventListener('gims:unauthorized', onUnauthorized);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('gims:unauthorized', onUnauthorized);
-    };
-  }, []);
-
-  async function logout() {
-    try { await api.logout(); } catch { /* cookie cleared or already gone */ }
-    setUser(null);
-    setView('dashboard');
-    setMenuOpen(false);
-  }
-
+function RequireAuth({ children, roles }) {
+  const { user } = useAuth();
+  const location = useLocation();
   if (user === undefined) {
     return (
-      <div className="login-shell">
-        <Loading label="Checking your session…" />
-      </div>
+      <main className="login-shell">
+        <Skeleton rows={4} label="Checking your session" />
+      </main>
     );
   }
-  if (!user) return <LoginView onLogin={setUser} />;
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
+  if (roles && !roles.includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return children;
+}
 
+function AppRoutes() {
   return (
-    <div className="shell">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
-      <Sidebar
-        view={view} onNavigate={setView} open={menuOpen}
-        onClose={() => setMenuOpen(false)} user={user} onLogout={logout}
-      />
-      <div className="main">
-        <header className="topbar">
-          <button
-            type="button" className="icon-btn menu-btn" aria-label="Open menu"
-            aria-expanded={menuOpen} aria-controls="app-sidebar"
-            onClick={() => setMenuOpen(true)}
-          >
-            ☰
-          </button>
-          <div>
-            <p className="eyebrow">GIMS · College Management System</p>
-            <h1>{title}</h1>
-            <p className="topbar__sub">{subtitle}</p>
-          </div>
-          <div className="topbar__user">
-            <span className="demo-badge">Demo data</span>
-            <span className="role-badge" title={user.email}>
-              {user.name} · {user.role}
-            </span>
-            <button type="button" className="btn btn--ghost btn--small" onClick={logout}>
-              Log out
-            </button>
-          </div>
-        </header>
-        <main id="main-content" tabIndex={-1}>
-          {view === 'dashboard' && <DashboardView onNavigate={setView} user={user} />}
-          {view === 'students' && <StudentsView user={user} />}
-          {view === 'teachers' && <TeachersView user={user} />}
-          {view === 'courses' && <CoursesView user={user} />}
-          {view === 'attendance' && <AttendanceView user={user} />}
-          {view === 'fees' && <FeesView user={user} />}
-        </main>
-        <footer className="footer">
-          GIMS — a portfolio project by Zain Ul Abidin. All records shown are demo data.
-        </footer>
-      </div>
-    </div>
+    <Suspense
+      fallback={
+        <div className="page-loading">
+          <Skeleton rows={6} label="Loading page" />
+        </div>
+      }
+    >
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          element={
+            <RequireAuth>
+              <Layout />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/students"
+            element={
+              <RequireAuth roles={['admin', 'teacher']}>
+                <StudentsPage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/students/:id" element={<StudentDetailPage />} />
+          <Route
+            path="/teachers"
+            element={
+              <RequireAuth roles={['admin']}>
+                <TeachersPage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/teachers/:id" element={<TeacherDetailPage />} />
+          <Route path="/courses" element={<CoursesPage />} />
+          <Route path="/courses/:id" element={<CourseDetailPage />} />
+          <Route
+            path="/classes"
+            element={
+              <RequireAuth roles={['admin', 'teacher']}>
+                <ClassesPage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/attendance" element={<AttendancePage />} />
+          <Route
+            path="/fees"
+            element={
+              <RequireAuth roles={['admin', 'student']}>
+                <FeesPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/fees/:id"
+            element={
+              <RequireAuth roles={['admin', 'student']}>
+                <FeeDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/timetable" element={<TimetablePage />} />
+          <Route path="/results" element={<ResultsPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <FeedbackProvider>
+        <AppRoutes />
+      </FeedbackProvider>
+    </AuthProvider>
   );
 }

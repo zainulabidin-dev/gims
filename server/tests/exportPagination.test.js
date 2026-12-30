@@ -7,7 +7,11 @@ import { escapeCsvCell, toCsv } from '../src/utils/csv.js';
 import { paginate } from '../src/utils/pagination.js';
 
 const fresh = () => new CollegeService(new MemoryStore());
-const lines = (csv) => csv.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+const lines = (csv) =>
+  csv
+    .replace(/^\uFEFF/, '')
+    .trimEnd()
+    .split('\r\n');
 
 test('csv cells are quoted and formula-injection guarded', () => {
   assert.equal(escapeCsvCell('plain'), 'plain');
@@ -26,7 +30,12 @@ test('paginate is opt-in and validates page/pageSize', () => {
   const page2 = paginate(items, { page: '2', pageSize: '2' });
   assert.deepEqual(page2.data, [3, 4]);
   assert.deepEqual(page2.pagination, {
-    page: 2, pageSize: 2, total: 5, totalPages: 3, hasPrev: true, hasNext: true,
+    page: 2,
+    pageSize: 2,
+    total: 5,
+    totalPages: 3,
+    hasPrev: true,
+    hasNext: true,
   });
   const beyond = paginate(items, { page: 9, pageSize: 2 });
   assert.deepEqual(beyond.data, []);
@@ -50,7 +59,10 @@ test('student list pagination + CSV export honours filters and demo label', asyn
 
   const csv = await service.exportStudentsCsv({ status: 'graduated' });
   const rows = lines(csv);
-  assert.match(rows[0], /^id,name,email,phone,program,class_group,year,status,enrolled_at,data_notice$/);
+  assert.match(
+    rows[0],
+    /^id,roll_number,name,email,phone,program,class_group,year,status,enrolled_at,guardian_name,guardian_phone,data_notice$/,
+  );
   assert.equal(rows.length, 2); // header + the one graduated demo student
   assert.ok(rows[1].includes(DEMO_DATA_NOTICE));
   assert.ok(rows[1].includes('graduated'));
@@ -65,7 +77,10 @@ test('invoice CSV export includes student, overdue flag and demo label', async (
   const overdue = await service.listInvoices({ status: 'overdue' });
   assert.ok(overdue.length > 0);
   const rows = lines(await service.exportInvoicesCsv({ status: 'overdue' }));
-  assert.match(rows[0], /student_name,class_group,amount_pkr,status,overdue/);
+  assert.match(
+    rows[0],
+    /roll_number,student_name,class_group,subtotal_pkr,discount_pkr,fine_pkr,total_pkr,paid_pkr,balance_pkr,status,overdue/,
+  );
   assert.equal(rows.length, overdue.length + 1);
   assert.ok(rows.slice(1).every((r) => r.includes(',yes,') && r.includes(DEMO_DATA_NOTICE)));
 
@@ -80,7 +95,9 @@ let base;
 let cookie;
 before(async () => {
   const app = createApp(fresh(), { mode: 'memory' });
-  await new Promise((resolve) => { server = app.listen(0, resolve); });
+  await new Promise((resolve) => {
+    server = app.listen(0, resolve);
+  });
   base = `http://127.0.0.1:${server.address().port}`;
   // CSV export is admin-only; sign in as the demo admin first.
   const login = await fetch(`${base}/api/auth/login`, {
@@ -97,15 +114,15 @@ test('HTTP export endpoints send CSV attachment; list pagination envelope', asyn
   const students = await authed('/api/students/export.csv?status=active');
   assert.equal(students.status, 200);
   assert.match(students.headers.get('content-type'), /text\/csv/);
-  assert.match(students.headers.get('content-disposition'), /attachment; filename="gims-students-demo\.csv"/);
+  assert.match(students.headers.get('content-disposition'), /attachment; filename="gims-students\.csv"/);
   const studentRows = lines(await students.text());
   assert.ok(studentRows.length > 1);
   assert.ok(studentRows[1].includes(DEMO_DATA_NOTICE));
 
   const fees = await authed('/api/invoices/export.csv');
   assert.equal(fees.status, 200);
-  assert.match(fees.headers.get('content-disposition'), /gims-fees-demo\.csv/);
-  assert.match(lines(await fees.text())[0], /^id,title,student_name/);
+  assert.match(fees.headers.get('content-disposition'), /gims-fees\.csv/);
+  assert.match(lines(await fees.text())[0], /^id,title,roll_number,student_name/);
 
   const paged = await (await authed('/api/students?page=2&pageSize=5')).json();
   assert.equal(paged.data.length, 5);

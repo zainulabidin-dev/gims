@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="GIMS college management system">
+  <rect width="1200" height="630" fill="#F7F5F0"/>
+  <rect x="0" y="0" width="1200" height="14" fill="#4C1D95"/>
+  <rect x="96" y="120" width="88" height="88" rx="16" fill="#4C1D95"/>
+  <text x="140" y="182" font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="700" fill="#F7F5F0" text-anchor="middle">G</text>
+  <text x="96" y="310" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="700" fill="#1F1633">GIMS</text>
+  <text x="98" y="372" font-family="Georgia, 'Times New Roman', serif" font-size="40" fill="#4C1D95">College Management System</text>
+  <text x="98" y="442" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#1F1633">Students, attendance, fees, timetable and results —</text>
+  <text x="98" y="488" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#1F1633">find any record in seconds.</text>
+  <rect x="98" y="528" width="180" height="8" rx="4" fill="#B45309"/>
+</svg>

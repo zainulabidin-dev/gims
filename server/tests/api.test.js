@@ -10,7 +10,9 @@ let cookie;
 
 before(async () => {
   const app = createApp(new CollegeService(new MemoryStore()), { mode: 'memory' });
-  await new Promise((resolve) => { server = app.listen(0, resolve); });
+  await new Promise((resolve) => {
+    server = app.listen(0, resolve);
+  });
   base = `http://127.0.0.1:${server.address().port}`;
   // Data APIs require sign-in; these flows run as the demo admin.
   const login = await fetch(`${base}/api/auth/login`, {
@@ -63,7 +65,11 @@ test('attendance + invoice flow over HTTP, unknown route is 404', async () => {
   const overview = await call('/api/attendance/overview');
   assert.equal(overview.body.length, 5);
   const invoices = await call('/api/invoices?status=unpaid');
-  assert.ok(invoices.body.every((i) => i.status === 'unpaid'));
+  // Stored base status is unpaid; past-due ones display computed "overdue".
+  assert.ok(invoices.body.length > 0);
+  assert.ok(invoices.body.every((i) => i.baseStatus === 'unpaid' && (i.status === 'unpaid' || i.status === 'overdue')));
+  const overdue = await call('/api/fee-invoices?status=overdue');
+  assert.ok(overdue.body.length > 0 && overdue.body.every((i) => i.status === 'overdue' && i.overdue));
   const missing = await call('/api/nope');
   assert.equal(missing.status, 404);
 });

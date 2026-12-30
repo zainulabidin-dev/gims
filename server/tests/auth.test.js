@@ -10,7 +10,9 @@ const cookies = {};
 
 before(async () => {
   const app = createApp(new CollegeService(new MemoryStore()), { mode: 'memory' });
-  await new Promise((resolve) => { server = app.listen(0, resolve); });
+  await new Promise((resolve) => {
+    server = app.listen(0, resolve);
+  });
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
@@ -27,7 +29,11 @@ async function call(path, { cookie, ...options } = {}) {
   });
   const text = await res.text();
   let body;
-  try { body = JSON.parse(text); } catch { body = text; }
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = text;
+  }
   return { status: res.status, body, headers: res.headers };
 }
 
@@ -39,8 +45,16 @@ async function login(email, password) {
 
 test('public surface is health + login only; data APIs are 401 anonymously', async () => {
   assert.equal((await call('/api/health')).status, 200);
-  for (const path of ['/api/dashboard', '/api/students', '/api/teachers', '/api/courses',
-    '/api/attendance', '/api/invoices', '/api/students/export.csv', '/api/auth/me']) {
+  for (const path of [
+    '/api/dashboard',
+    '/api/students',
+    '/api/teachers',
+    '/api/courses',
+    '/api/attendance',
+    '/api/invoices',
+    '/api/students/export.csv',
+    '/api/auth/me',
+  ]) {
     assert.equal((await call(path)).status, 401, `${path} should require sign-in`);
   }
   const write = await call('/api/students', {
@@ -93,7 +107,11 @@ test('student is read-only: reads pass, every write/export is 403', async () => 
   assert.equal((await call('/api/students', { cookie })).status, 200);
   assert.equal((await call('/api/courses', { cookie })).status, 200);
   const attempts = [
-    ['POST', '/api/students', { name: 'Stu Dent', email: 'stu@example.com', program: 'BBA', classGroup: 'BBA-1A', year: 1 }],
+    [
+      'POST',
+      '/api/students',
+      { name: 'Stu Dent', email: 'stu@example.com', program: 'BBA', classGroup: 'BBA-1A', year: 1 },
+    ],
     ['POST', '/api/attendance', { records: [] }],
     ['POST', '/api/invoices', {}],
     ['DELETE', '/api/students/whatever'],
@@ -111,7 +129,9 @@ test('student is read-only: reads pass, every write/export is 403', async () => 
 test('teacher reads and marks attendance, but cannot delete or write fees/records', async () => {
   const cookie = cookies.teacher;
   assert.equal((await call('/api/students', { cookie })).status, 200);
-  assert.equal((await call('/api/invoices', { cookie })).status, 200);
+  // Teachers have no fee access at all.
+  assert.equal((await call('/api/invoices', { cookie })).status, 403);
+  assert.equal((await call('/api/fee-invoices', { cookie })).status, 403);
 
   const day = await call('/api/attendance', { cookie });
   assert.equal(day.status, 200);
@@ -130,7 +150,11 @@ test('teacher reads and marks attendance, but cannot delete or write fees/record
     ['DELETE', '/api/teachers/whatever'],
     ['DELETE', '/api/courses/whatever'],
     ['DELETE', '/api/invoices/whatever'],
-    ['POST', '/api/students', { name: 'Tea Cher', email: 'tea@example.com', program: 'BBA', classGroup: 'BBA-1A', year: 1 }],
+    [
+      'POST',
+      '/api/students',
+      { name: 'Tea Cher', email: 'tea@example.com', program: 'BBA', classGroup: 'BBA-1A', year: 1 },
+    ],
     ['POST', '/api/invoices', {}],
     ['PATCH', '/api/invoices/whatever/pay'],
     ['GET', '/api/students/export.csv'],
