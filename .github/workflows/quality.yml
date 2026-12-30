@@ -36,10 +36,24 @@ jobs:
         if: ${{ hashFiles('client/package.json', 'server/package.json') == '' && hashFiles('package.json') != '' }}
         run: npm install
 
-      - name: Run static checks
-        run: npm run check --if-present
+      - name: Check backend source
+        if: ${{ hashFiles('server/package.json') != '' }}
+        run: npm --prefix server run check --if-present
 
-      - name: Run automated tests
+      - name: Check frontend types
+        if: ${{ hashFiles('client/package.json') != '' }}
+        run: npm --prefix client run typecheck --if-present
+
+      - name: Run backend tests
+        if: ${{ hashFiles('server/package.json') != '' }}
+        run: npm --prefix server test --if-present
+
+      - name: Run frontend tests
+        if: ${{ hashFiles('client/package.json') != '' }}
+        run: npm --prefix client test --if-present
+
+      - name: Run standalone tests
+        if: ${{ hashFiles('client/package.json', 'server/package.json') == '' && hashFiles('package.json') != '' }}
         run: npm test --if-present
 
       - name: Build application
