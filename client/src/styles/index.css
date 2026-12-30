@@ -514,3 +514,25 @@ tr:hover .avatar, .person:hover .avatar { transform: perspective(400px) rotateY(
   .spinner { animation: none; }
   .sidebar { transition: none; }
 }
+
+
+/* Product-wide quality baseline: keyboard clarity, safe text sizing and contained media. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent, currentColor));
+  outline-offset: 3px;
+}
+:where(img, video, canvas, svg) { max-width: 100%; }
+:where(input, select, textarea) { min-width: 0; max-width: 100%; }
+:where(pre, code, td, th, p, li, label) { overflow-wrap: anywhere; }
+:where(.table-wrap, .table-responsive, [data-table-scroll]) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+@media (max-width: 560px) {
+  :where(button, input, select, textarea) { max-width: 100%; }
+  :where(.modal, [role="dialog"]) { max-height: min(90dvh, 720px); overflow: auto; }
+}
+@media (max-width: 380px) {
+  :where(.toolbar, .form-actions, .modal__actions) { min-width: 0; flex-wrap: wrap; }
+}
