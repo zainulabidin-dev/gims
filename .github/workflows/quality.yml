@@ -6,55 +6,41 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   quality:
     name: Install, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - name: Install backend dependencies
         if: ${{ hashFiles('server/package.json') != '' }}
         run: npm install --prefix server
-
       - name: Install frontend dependencies
         if: ${{ hashFiles('client/package.json') != '' }}
         run: npm install --prefix client
-
       - name: Install standalone dependencies
         if: ${{ hashFiles('client/package.json', 'server/package.json') == '' && hashFiles('package.json') != '' }}
         run: npm install
-
       - name: Check backend source
         if: ${{ hashFiles('server/package.json') != '' }}
         run: npm --prefix server run check --if-present
-
       - name: Check frontend types
         if: ${{ hashFiles('client/package.json') != '' }}
         run: npm --prefix client run typecheck --if-present
-
       - name: Run backend tests
         if: ${{ hashFiles('server/package.json') != '' }}
         run: npm --prefix server test --if-present
-
       - name: Run frontend tests
         if: ${{ hashFiles('client/package.json') != '' }}
         run: npm --prefix client test --if-present
-
       - name: Run standalone tests
         if: ${{ hashFiles('client/package.json', 'server/package.json') == '' && hashFiles('package.json') != '' }}
         run: npm test --if-present
-
       - name: Build application
         run: npm run build --if-present
