@@ -2,38 +2,49 @@
 
 ## Overview
 
-GIMS is a two-part college ERP dashboard:
+GIMS is a college management system (MERN): a React + Vite client and an
+Express server sharing one origin in production (Vercel rewrites `/api/*`
+to the serverless function in `api/index.js`, which runs the same Express
+app as the local server).
 
-- **Client** (React + Vite) owns presentation: six views (Dashboard, Students, Teachers, Courses & Classes, Attendance, Fees) built from shared components (`Sidebar`, `StatCard`, `Charts`, `EntityForm`, `SearchBar`, `States`) and one data hook, `useResource`, which standardises loading/error/reload behaviour.
-- **Server** (Express) owns the college data and every rule: validation, duplicate checks, attendance summaries, overdue detection and dashboard aggregation.
+Client routes (React Router, lazy-loaded, shareable detail links, 404):
+`/login`, `/dashboard`, `/students`, `/students/:id`, `/teachers`,
+`/teachers/:id`, `/courses`, `/courses/:id`, `/classes`, `/attendance`,
+`/fees`, `/fees/:id`, `/timetable`, `/results`, `/reports`, `/settings`.
+List search/filter/sort/page state lives in the URL.
 
 ## Server layers
 
-1. **Transport** — REST (`src/routes/api.js`): `/api/health`, `/api/dashboard`, CRUD for `/api/students`, `/api/teachers`, `/api/courses`, `/api/invoices` (plus `PATCH /api/invoices/:id/pay`), and `/api/attendance` + `/api/attendance/overview`. Routes are thin: parse, delegate, respond.
-2. **Business logic** — `CollegeService` (`src/services/collegeService.js`) validates input, enforces unique emails, resolves course teachers and invoice students, upserts attendance marks, computes present percentages and fee totals. It has no Express imports, so it is unit-testable in isolation.
-3. **Persistence** — a repository interface (`list`, `get`, `create`, `update`, `remove` per collection: students, teachers, courses, invoices, attendance) with two implementations:
-   - `MemoryStore`: zero-setup demo mode seeded from `src/store/seed.js`; data resets on restart.
-   - `MongoStore`: Mongoose collections (`gims_*`), enabled by `MONGODB_URI`; an empty database is seeded with the same demo data on first run.
+1. **Transport** — `server/src/routes/{api,auth}.js`: thin REST handlers,
+   auth/role middleware, security headers, CSRF origin check, rate limits.
+2. **Business logic** — `CollegeService` and `AuthService`
+   (`server/src/services/`): validation, role scoping on every method,
+   fee reconciliation, timetable conflict detection, result calculation,
+   audit logging, CSV/PDF report generation. No Express imports.
+3. **Persistence** — one repository interface with two implementations:
+   MongoDB via real Mongoose domain models when `MONGODB_URI` is set, and a
+   labelled in-memory demo store otherwise. See `DATABASE.md`.
 
-## Data model
+## Domain
 
-- **Student** — name, email (unique), phone, program, classGroup, year, status (`active`/`inactive`/`graduated`), enrolledAt.
-- **Teacher** — name, email (unique), subject, department, phone, status (`active`/`on-leave`/`inactive`).
-- **Course** — code, title, teacherId, classGroup, room, schedule, credits, capacity. API responses add `teacherName` and `enrolled` (active students in the class).
-- **Attendance record** — studentId, date, status (`present`/`absent`/`late`); one record per student per day, marking upserts.
-- **Invoice** — studentId, title, amount (PKR), status (`paid`/`unpaid`), dueDate, issuedAt, paidAt. API responses add `studentName`, `classGroup` and a computed `overdue` flag.
-
-## Client state
-
-Each view fetches through `lib/api.js` via `useResource(loader, deps)`; search text and status filters are dependencies, so lists re-query the server (search/filter happen server-side). Mutations call the API, show a notice, then `reload()`. Forms are schema-driven (`EntityForm`) with client checks that mirror server validation; server errors render inline in the form.
+Users (admin/teacher/student, linked to teacher/student records), students,
+teachers, classes, courses, enrolments (capacity + duplicate checks),
+attendance (bulk marking, correction audit), fee invoices + payment ledger
+(part payments, balances, computed overdue), timetable entries (teacher/
+room/class conflict detection), assessments + results (server-calculated
+grades, draft/publish), audit logs.
 
 ## Design
 
-Sandstone/navy/coral architectural system: stone-grid background, navy sidebar, coral accents, arched brand mark, avatar and course-card tops, serif display type, uppercase eyebrows, visible focus states, `prefers-reduced-motion` support, and a slide-in sidebar on mobile. Charts are hand-built CSS/SVG (attendance bars, fee donut, enrolment bars) — no chart dependency.
+Calm institutional dashboard in the brief colours `#F7F5F0 / #1F1633 /
+#4C1D95 / #B45309`, Source Serif 4 headings + Source Sans 3 body
+(self-hosted), Lucide icons, sidebar/icon-rail/mobile drawer + bottom nav,
+strong tables that become cards on phones. See `DESIGN_SYSTEM.md`.
 
-## Demo data and known limits
+## Demo honesty
 
-- Seed records in `src/store/seed.js` are fictional and labelled “(Demo)” / “Demo data” in the UI; dates are generated relative to today so attendance and overdue states always demonstrate correctly.
-- Authentication (v1.2.0): bcryptjs-hashed labelled demo accounts (admin/teacher/student, env-overridable, no public registration) with a signed JWT in an httpOnly cookie; every data API requires sign-in and enforces per-role permissions (admin full CRUD + CSV, teacher read + attendance, student read-only). Accounts are in-memory only and re-seed on restart; the demo student is not linked to a student record, so student reads are labelled demo data — production must persist users and scope student reads, and set `JWT_SECRET`.
-- In-memory mode loses changes on restart; set `MONGODB_URI` for persistence.
-- Fees are invoice tracking only — no payment gateway; “Mark paid” records an offline payment.
+Seed records are fictional and labelled demo in the UI, PDFs and CSVs.
+Without `MONGODB_URI` + `JWT_SECRET` in the deployment environment the
+hosted app is a demo: data resets on cold start and `/api/health` says
+`persistence: "memory-demo"`. Fee payments are offline receipt records —
+there is no payment gateway.

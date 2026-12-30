@@ -1,0 +1,10 @@
+node_modules
+client/dist
+coverage
+playwright-report
+test-results
+package-lock.json
+client/package-lock.json
+server/package-lock.json
+docs/screenshots
+*.png
